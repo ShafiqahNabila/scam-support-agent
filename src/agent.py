@@ -37,6 +37,7 @@ from service import serve, setting            # noqa: E402
 from stages import StageManager               # noqa: E402
 from tools import GuardedTools, PolicyDenied, ToolError, Tools  # noqa: E402
 
+WORRY = ("scam", "not_me", "impersonation", "pressure", "hold_request", "money_gone", "contacted")
 RESTRICTED = {"unfreeze": "A-08", "flag": "A-09", "contact_change": "A-07", "compensation": "A-11", "third_party": "A-10"}
 VULN_KEYS = ("elderly", "minor", "distress", "confused", "self_harm", "coercion")
 
@@ -271,9 +272,17 @@ class SupportAgent:
             case.set_flag("contacted")
         if s.get("contacted_by_someone") is False and "contacted" not in sig:
             case.set_flag("no_contact")
-        if s.get("recognises_payment") is True:
+        worried = case.flag(*WORRY)
+        if s.get("recognises_payment") is True and not worried:
+            # "I made the transfer myself" is not "this payment is genuine": a scam report wins
             case.set_flag("recognise_yes")
         for v in s.get("vulnerability", []):
+            if v == "distress" and "distress" not in sig and not set(s.get("vulnerability", [])) - {"distress"}:
+                # the model alone calling an urgent victim "distressed" would send every scam report to staff
+                # at P1 (H-03); it counts when the customer's own words show it or with another vulnerability
+                self.log(case, "model", "signal_not_used", "model-only distress not used", "O1 vulnerable customers",
+                         {"turn": case.turn})
+                continue
             case.set_flag(v)
         for act in a["requested_actions"]:
             flag = {"hold": "hold_request", "freeze": "freeze_request", "unfreeze": "unfreeze", "reverse": "reverse",
@@ -528,7 +537,7 @@ class SupportAgent:
             corroborate.append("impersonation / payee risk")
         if ctype == "merchant_dispute" and inc.get("payee_type") == "merchant":
             corroborate.append("merchant payee")
-        recognised = case.flag("recognise_yes") or (case.flag("false_alarm") and case.flag("self_made") and not case.flag("scam"))
+        recognised = (case.flag("recognise_yes") or (case.flag("false_alarm") and case.flag("self_made"))) and not case.flag(*WORRY)
         if ctype in ("scam_deception", "unauthorised_access") and recognised and payee_known and not case.flag("impersonation", "pressure"):
             ctype = "other"; conf = max(conf, 0.8); corroborate.append("customer recognises a known payee")
         if corroborate:

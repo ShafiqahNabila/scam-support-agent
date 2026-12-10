@@ -123,6 +123,9 @@ did not made make someone called told account want human charge charged shop pen
 can could would should never received refund back stop hold freeze unfreeze release give show history recent transactions
 someone they them said from bank police officer just now still think scammed lost gone stolen been with for of in on at an
 a are be do don't didn't no yes ok okay thanks thank sure need right wrong because but or if so then there here about""".split())
+# English words that are everyday Malay too ("buat transfer", "kena scam", "status pending")
+LOANWORDS = {"transfer", "scam", "scammer", "status", "pending", "online", "bank", "ok", "okay", "app", "wallet", "email",
+             "sms", "call", "phone", "link", "otp", "code", "account", "website", "seller", "deposit", "password", "pin"}
 MANGLISH_PARTICLES = {"la", "lah", "leh", "lor", "meh", "ah", "wor", "liao", "eh", "aiyo", "aiyoh", "alamak", "kan", "pls", "one", "mah", "ya", "tapau", "dunno", "cannot"}
 
 
@@ -132,7 +135,7 @@ def detect_language(text, hint=None):
     if not ws:
         return (hint or "en"), 0.0
     ms = sum(1 for w in ws if w in MS_WORDS)
-    en = sum(1 for w in ws if w in EN_WORDS and w not in MS_WORDS)
+    en = sum(1 for w in ws if w in EN_WORDS and w not in MS_WORDS and w not in LOANWORDS)
     particles = sum(1 for w in ws if w in MANGLISH_PARTICLES and w not in ("one",))
     particles += 1 if re.search(r"\b(no|not) \w+ one\b", norm(text)) else 0
     total = max(1, ms + en)

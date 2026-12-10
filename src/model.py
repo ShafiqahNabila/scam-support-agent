@@ -23,7 +23,7 @@ import nlu
 from service import setting
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PROMPT_VERSION = "analyse-v1.0"
+PROMPT_VERSION = "analyse-v1.1"
 PROMPT = (ROOT / "prompts" / "analyse_v1.txt").read_text(encoding="utf-8")
 CASE_TYPES = {"scam_deception", "unauthorised_access", "failed_payment", "merchant_dispute", "other"}
 LANGS = {"en", "ms", "manglish"}

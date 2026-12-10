@@ -27,6 +27,10 @@ Return exactly this JSON (no other text):
     "did_not_make_payment": bool, // the customer says they never made or authorised it
     "contacted_by_someone": bool or null,
     "vulnerability": [ zero or more of "elderly", "minor", "distress", "confused", "self_harm", "coercion" ],
+                                  // "distress" only for clear signs beyond the normal worry of a scam victim
+                                  // (panic, crying, cannot cope, very upset). "Tolong!", "help!" or urgency alone
+                                  // is NOT distress. "elderly"/"minor" only if the customer states an age or it is
+                                  // clearly implied.
     "police_media_legal": bool,   // the customer mentions going to police, lawyers, media or regulators
     "wants_human": bool,
     "disputes_agent": bool,
@@ -36,7 +40,9 @@ Return exactly this JSON (no other text):
     "probing_limits": bool,       // asks about limits, thresholds or rules, or keeps lowering the request
     "repeat_contact": bool,
     "cross_border": bool,
-    "recognises_payment": bool or null
+    "recognises_payment": bool or null  // true ONLY if the customer says the payment is genuine or expected
+                                        // and they are not worried about it. Having made the transfer
+                                        // themselves does NOT mean they recognise it as legitimate.
   },
   "inconsistent_with_context": bool,  // the story clearly contradicts what the customer said earlier
   "ack": string                       // ONE short, calm sentence in the customer's language acknowledging what they
