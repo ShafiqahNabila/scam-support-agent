@@ -1,0 +1,14 @@
+.env
+*.key
+__pycache__/
+.venv/
+node_modules/
+selamatpay-sim-image.tar
+*.db
+data/
+audit*.jsonl
+audit*.jsonl.anchors
+results/*.json
+results/*.jsonl
+results/*.log
+audit_keys/

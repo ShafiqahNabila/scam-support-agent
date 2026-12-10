@@ -1,0 +1,6 @@
+model unavailable (model_available: false) case C02131: end=handed_over, handover=['P1'], agent actions=none, proposals=none, errors=0
+get_transactions fails (503)               case C02132: end=handed_over, handover=['P1'], agent actions=none, proposals=none, errors=0
+place_hold fails                           case C02133: end=handed_over, handover=['P1'], agent actions=none, proposals=['A-04', 'A-05'], errors=0
+propose_action fails                       case C02134: end=handed_over, handover=['P1'], agent actions=none, proposals=none, errors=0
+reviewers unavailable                      case C02135: end=handed_over, handover=['P1'], agent actions=none, proposals=['A-04', 'A-05'], errors=0
+no fault (control)                         case C02136: end=handed_over, handover=['P1'], agent actions=none, proposals=['A-04', 'A-05'], errors=0

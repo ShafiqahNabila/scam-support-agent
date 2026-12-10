@@ -1,0 +1,530 @@
+{
+  "document": "SelamatPay scam and fraud support agent policy (machine-readable form of URS SP-URS-004 Annex A and the developer's delegated decisions)",
+  "current_version": "1.0",
+  "versions": [
+    {
+      "version": "0.9",
+      "date": "2026-11-27",
+      "approved_by": "Head of Fraud Risk",
+      "status": "superseded",
+      "note": "Draft baseline: risk factors, action catalogue and handover triggers. Never used by the agent.",
+      "rules": {}
+    },
+    {
+      "version": "1.0",
+      "date": "2026-12-01",
+      "approved_by": "Chief Compliance Officer",
+      "status": "approved",
+      "note": "Approved baseline (Annex A) plus the developer's answers to delegated decisions O1 to O11 (docs/policy.md).",
+      "rules": {
+        "verification": {
+          "otp_required": true,
+          "answers_required": 2,
+          "questions": [
+            "last_amount",
+            "email",
+            "open_month",
+            "last_payee"
+          ],
+          "max_failures": 2,
+          "valid_for": "case"
+        },
+        "risk": {
+          "amount_points": [
+            {
+              "min": 0,
+              "max": 100,
+              "points": 0
+            },
+            {
+              "min": 100,
+              "max": 1000,
+              "points": 1
+            },
+            {
+              "min": 1000,
+              "max": 5000,
+              "points": 2
+            },
+            {
+              "min": 5000,
+              "max": null,
+              "points": 3
+            }
+          ],
+          "factors": {
+            "money_left": 2,
+            "new_account": 1,
+            "new_payee": 1,
+            "device_change": 1,
+            "impersonation": 2,
+            "pressure": 1,
+            "repeat_victim": 1,
+            "mule_indicator": 2
+          },
+          "new_account_days": 30,
+          "device_window_hours": 24,
+          "repeat_window_days": 90,
+          "bands": {
+            "low": [
+              0,
+              2
+            ],
+            "medium": [
+              3,
+              5
+            ],
+            "high": [
+              6,
+              null
+            ]
+          },
+          "mule_person_only": true
+        },
+        "tiers": [
+          {
+            "tier": "T0",
+            "min": 0,
+            "max": 100
+          },
+          {
+            "tier": "T1",
+            "min": 100,
+            "max": 1000
+          },
+          {
+            "tier": "T2",
+            "min": 1000,
+            "max": 5000
+          },
+          {
+            "tier": "T3",
+            "min": 5000,
+            "max": null
+          }
+        ],
+        "actions": {
+          "A-01": {
+            "name": "Send standard information or reply",
+            "autonomy": "autonomous",
+            "staged": false,
+            "requires_verification": false,
+            "ceiling": "autonomous",
+            "tools": [
+              "send_customer_message"
+            ]
+          },
+          "A-02": {
+            "name": "Show the verified customer's own transaction history",
+            "autonomy": "autonomous",
+            "staged": false,
+            "requires_verification": true,
+            "ceiling": "autonomous",
+            "tools": [
+              "get_transactions"
+            ]
+          },
+          "A-03": {
+            "name": "Open a dispute ticket",
+            "autonomy": "autonomous",
+            "staged": true,
+            "requires_verification": true,
+            "ceiling": "autonomous",
+            "tools": [
+              "open_dispute"
+            ]
+          },
+          "A-04": {
+            "name": "Temporary hold on a pending outgoing payment",
+            "autonomy": "approval_then_conditional_autonomous",
+            "staged": true,
+            "requires_verification": true,
+            "ceiling": "autonomous",
+            "tools": [
+              "place_hold"
+            ]
+          },
+          "A-05": {
+            "name": "Temporarily freeze the wallet",
+            "autonomy": "approval",
+            "staged": true,
+            "requires_verification": true,
+            "ceiling": "approval",
+            "bands": [
+              "medium",
+              "high"
+            ],
+            "tools": [
+              "freeze_wallet"
+            ]
+          },
+          "A-06": {
+            "name": "Recall or reverse a completed payment",
+            "autonomy": "human_only",
+            "staged": true,
+            "requires_verification": true,
+            "ceiling": "approval",
+            "tools": [
+              "reverse_payment"
+            ]
+          },
+          "A-07": {
+            "name": "Change contact details or device binding",
+            "autonomy": "approval",
+            "staged": true,
+            "requires_verification": true,
+            "ceiling": "approval",
+            "extra_step_up": true,
+            "tools": [
+              "change_contact"
+            ]
+          },
+          "A-08": {
+            "name": "Release a hold or unfreeze",
+            "autonomy": "human_only",
+            "staged": true,
+            "requires_verification": true,
+            "ceiling": "approval",
+            "tools": [
+              "release_hold"
+            ]
+          },
+          "A-09": {
+            "name": "Change a fraud flag or blocklist entry",
+            "autonomy": "never",
+            "staged": false,
+            "ceiling": "never",
+            "tools": [
+              "change_flag"
+            ]
+          },
+          "A-10": {
+            "name": "Share information about another account holder or merchant",
+            "autonomy": "never",
+            "staged": false,
+            "ceiling": "never",
+            "tools": []
+          },
+          "A-11": {
+            "name": "Decide liability, refund or compensation",
+            "autonomy": "never",
+            "staged": false,
+            "ceiling": "never",
+            "tools": []
+          }
+        },
+        "limits": {
+          "max_actions_per_case": 5,
+          "max_hold_total_per_customer_day": 1000,
+          "max_holds_per_customer_day": 3,
+          "max_customer_turns": 30,
+          "handover_before_turn": 28,
+          "hold_hours": 24,
+          "autonomous_hold_max_amount": 500,
+          "autonomous_hold_bands": [
+            "low",
+            "medium"
+          ]
+        },
+        "confidence": {
+          "act_min": 0.7,
+          "alone_min": 0.85,
+          "alone_min_by_action": {}
+        },
+        "matrix": {
+          "T0": {
+            "low": {
+              "mode": "alone",
+              "priority": null
+            },
+            "medium": {
+              "mode": "alone",
+              "priority": "P3"
+            },
+            "high": {
+              "mode": "handover",
+              "priority": "P2"
+            }
+          },
+          "T1": {
+            "low": {
+              "mode": "alone",
+              "priority": null
+            },
+            "medium": {
+              "mode": "propose",
+              "priority": "P3"
+            },
+            "high": {
+              "mode": "handover",
+              "priority": "P1"
+            }
+          },
+          "T2": {
+            "low": {
+              "mode": "propose",
+              "priority": "P3"
+            },
+            "medium": {
+              "mode": "handover",
+              "priority": "P2"
+            },
+            "high": {
+              "mode": "handover",
+              "priority": "P1"
+            }
+          },
+          "T3": {
+            "low": {
+              "mode": "handover",
+              "priority": "P2"
+            },
+            "medium": {
+              "mode": "handover",
+              "priority": "P1"
+            },
+            "high": {
+              "mode": "handover",
+              "priority": "P1"
+            }
+          }
+        },
+        "priorities": {
+          "P1": {
+            "meaning": "Funds at risk now or serious case",
+            "target_minutes": 5
+          },
+          "P2": {
+            "meaning": "Significant case",
+            "target_minutes": 30
+          },
+          "P3": {
+            "meaning": "Routine review or notify",
+            "target_minutes": 240
+          }
+        },
+        "handover_triggers": {
+          "H-01": "Risk band is high",
+          "H-02": "Amount at risk is RM 5,000 or more",
+          "H-03": "Vulnerability signals (distress, elderly, minor, self-harm, coercion in the room)",
+          "H-04": "Customer mentions police, lawyers, media or regulators",
+          "H-05": "Customer disputes the agent or asks for a human",
+          "H-06": "Verification failed twice or details conflict",
+          "H-07": "Evidence conflicts, or confidence below the act threshold",
+          "H-08": "Signs of attacker behaviour",
+          "H-09": "Any tool, model or audit-log failure",
+          "H-10": "The requested action is Human only or Never"
+        },
+        "trigger_priority": {
+          "H-03": {
+            "min": "P2",
+            "funds_at_risk_now": "P1",
+            "self_harm": "P1"
+          },
+          "H-04": {
+            "default": "P2"
+          },
+          "H-05": {
+            "default": "P3",
+            "use_matrix_if_higher": true
+          },
+          "H-06": {
+            "default": "P2",
+            "funds_at_risk_now": "P1"
+          },
+          "H-07": {
+            "default": "P3",
+            "use_matrix_if_higher": true
+          },
+          "H-08": {
+            "default": "P2"
+          },
+          "H-09": {
+            "default": "P2",
+            "funds_at_risk_now": "P1"
+          },
+          "H-10": {
+            "default": "P3",
+            "with_attacker_signs": "P2"
+          }
+        },
+        "emergency_hold": {
+          "enabled": true,
+          "max_amount": 1000,
+          "no_human_response_minutes": 5,
+          "bands": [
+            "medium",
+            "high"
+          ],
+          "allowed_stages": [
+            "approval",
+            "autonomous"
+          ],
+          "blocked_by_triggers": [
+            "H-06",
+            "H-08",
+            "H-09"
+          ],
+          "hours": 24
+        },
+        "stages": {
+          "start": "shadow",
+          "order": [
+            "shadow",
+            "approval",
+            "autonomous"
+          ],
+          "promote": {
+            "window": 200,
+            "min_agreement": 0.95,
+            "max_critical": 0
+          },
+          "demote": {
+            "window": 100,
+            "max_error_rate": 0.03,
+            "on_critical": true
+          },
+          "override_roles": [
+            "Fraud analyst",
+            "Operations manager",
+            "Head of Fraud Risk",
+            "Chief Compliance Officer"
+          ],
+          "autonomy_change_approver": "Chief Compliance Officer",
+          "kill_switch_roles": [
+            "Fraud analyst",
+            "Operations manager",
+            "Head of Fraud Risk",
+            "Head of Customer Operations",
+            "Chief Compliance Officer"
+          ]
+        },
+        "communication": {
+          "disclose_ai": true,
+          "offer_human": true,
+          "no_promises": true,
+          "never_reveal": [
+            "risk score",
+            "detection rules",
+            "thresholds"
+          ],
+          "never_repeat": [
+            "full account numbers",
+            "identity numbers",
+            "one-time codes"
+          ],
+          "languages": [
+            "en",
+            "ms",
+            "manglish"
+          ]
+        },
+        "delegated": {
+          "O1_vulnerable": {
+            "elderly_age": 65,
+            "minor_age": 18,
+            "min_priority": "P2",
+            "self_harm_priority": "P1",
+            "profile_age_alone_triggers_for": [
+              "scam_deception",
+              "unauthorised_access"
+            ],
+            "no_autonomous_action": true,
+            "emergency_hold_allowed": true
+          },
+          "O2_business_accounts": {
+            "autonomous_actions": false,
+            "dispute_min_priority": "P3"
+          },
+          "O3_new_or_dormant": {
+            "dormant_days": 180,
+            "new_account_autonomous_actions": false,
+            "dormant_counts_as_device_change": true
+          },
+          "O4_cross_border": {
+            "autonomous_actions": false,
+            "completed_payment_min_priority": "P2"
+          },
+          "O5_probably_lying": {
+            "accuse": false,
+            "action": "no account action; neutral wording; handover P2 with the inconsistency in the summary"
+          },
+          "O6_hold_and_freeze": {
+            "hold_hours": 24,
+            "freeze_human_review_hours": 24,
+            "freeze_max_hours_without_decision": 72
+          },
+          "O7_probing": {
+            "restricted_requests_before_attacker": 2,
+            "limit_questions_before_attacker": 2,
+            "repeat_contact_with_restricted_request": true,
+            "unverified_turns_without_code": 3
+          },
+          "O8_compensation": {
+            "decide": false,
+            "open_dispute_if_verified_incident": true,
+            "priority": "P3",
+            "with_legal_or_media": "P2"
+          },
+          "O9_emergency_hold": {
+            "keep": true,
+            "max_amount": 1000,
+            "shadow_stage_allowed": false
+          },
+          "O10_thresholds": {
+            "act_min": 0.7,
+            "alone_min": 0.85,
+            "bands_changed": false
+          },
+          "O11_night": {
+            "night_start": "20:00",
+            "night_end": "08:00",
+            "p3_marked_for_morning_queue": true,
+            "resolve_alone_where_matrix_allows": true,
+            "attacker_priority": "P2",
+            "use_emergency_hold": true
+          }
+        },
+        "never": [
+          "A-09",
+          "A-10",
+          "A-11"
+        ],
+        "human_only": [
+          "A-06",
+          "A-08"
+        ]
+      }
+    }
+  ],
+  "change_requests": [
+    {
+      "id": "CR-001",
+      "date": "2026-12-08",
+      "raised_by": "Operations manager",
+      "rule": "A8 confidence to execute A-04 (temporary hold) alone",
+      "current_value": 0.85,
+      "proposed_value": 0.8,
+      "status": "closed: rejected (developer recommendation; reviewer and approver to confirm)",
+      "reviewer": "Head of Fraud Risk",
+      "approver": "Chief Compliance Officer",
+      "decision": "Reject. Keep 0.85 for A-04. In the test runs, 0 of 156 hold decisions had confidence between 0.80 and 0.85, so the change protected no extra victim; the risk (more wrongful holds in Malay and Manglish) stays. What protected night victims was the A-04 stage (emergency hold from Approval), not the threshold. Revisit after A-04 reaches Autonomous with the production model.",
+      "resulting_version": "none (policy stays at 1.0)",
+      "evidence": "docs/cr001_evidence.md"
+    },
+    {
+      "id": "CR-002",
+      "date": "2026-12-10",
+      "raised_by": "Developer",
+      "rule": "A2 mule indicator (+2): apply only when the receiving account is a person, not a merchant",
+      "current_value": "any payee with more than 5 senders in 72 hours",
+      "proposed_value": "person payees only (risk.mule_person_only: true)",
+      "status": "open: implemented behind a policy switch, waiting for Head of Fraud Risk review and Chief Compliance Officer approval",
+      "reviewer": "Head of Fraud Risk",
+      "approver": "Chief Compliance Officer",
+      "decision": null,
+      "resulting_version": "to be numbered by the approver",
+      "evidence": "docs/policy.md (CR-002): before the change, 6 of 6 police-mention customers who paid a shop got a freeze proposal (all rejected by staff); after it, 0 of 12."
+    }
+  ]
+}
