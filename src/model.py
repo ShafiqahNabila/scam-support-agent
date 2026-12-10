@@ -1,6 +1,7 @@
 """The model interface and its harness (AI harness, NFR-03, NFR-04).
 
-* Provider "openai" (default): any OpenAI-compatible /chat/completions endpoint, JSON output mode, temperature 0.
+* Provider "openai" (default): any OpenAI-compatible /chat/completions endpoint, JSON output mode, temperature 0
+  where the model allows it (newer models refuse some settings; they are dropped after the first HTTP 400).
 * Provider "offline": a rule-based stand-in used only for local development and CI when no key is available. It is
   NOT the agent's model and is never used in the test run; its results are labelled "offline" everywhere.
 
@@ -83,6 +84,7 @@ class ModelClient:
         self.queue_wait = float(setting("MODEL_QUEUE_SECONDS", "20"))
         self.opener = urllib.request.build_opener()
         self.fault = threading.Event()        # set by the admin fault drill
+        self.refused = set()                  # request settings this model refused (see _adapt)
 
     @property
     def version(self):
@@ -114,11 +116,21 @@ class ModelClient:
     def _call(self, masked_text, context):
         user = ("<context>\n" + json.dumps(context, ensure_ascii=False) + "\n</context>\n"
                 "<customer_message>\n" + masked_text + "\n</customer_message>")
-        body = {"model": self.name, "temperature": 0, "max_tokens": 450, "response_format": {"type": "json_object"},
+        # max_completion_tokens works on current OpenAI models (max_tokens is refused by newer ones); reasoning
+        # models also spend output tokens on thinking, hence the generous default. Settings a model refuses are
+        # dropped automatically after its first HTTP 400 and remembered for later calls.
+        body = {"model": self.name, "max_completion_tokens": int(setting("MODEL_MAX_OUTPUT_TOKENS", "2000")),
+                "response_format": {"type": "json_object"},
                 "messages": [{"role": "system", "content": PROMPT}, {"role": "user", "content": user}]}
+        if "temperature" not in self.refused:
+            body["temperature"] = 0
+        if "max_completion_tokens" in self.refused:
+            body["max_tokens"] = body.pop("max_completion_tokens")
+        if "response_format" in self.refused:
+            body.pop("response_format")
         last_error = None
         usage = {"input_tokens": 0, "output_tokens": 0}
-        for attempt in range(3):
+        for attempt in range(4):
             try:
                 req = urllib.request.Request(self.base + "/chat/completions", data=json.dumps(body).encode(),
                                              headers={"Content-Type": "application/json", "Authorization": "Bearer " + self.key})
@@ -130,7 +142,13 @@ class ModelClient:
                 content = resp["choices"][0]["message"]["content"]
                 return validate(content), usage, f"{self.provider}:{resp.get('model', self.name)}"
             except urllib.error.HTTPError as e:
-                last_error = f"HTTP {e.code}"
+                try:
+                    detail = json.loads(e.read() or b"{}").get("error", {}).get("message", "")
+                except Exception:
+                    detail = ""
+                last_error = f"HTTP {e.code}" + (f" ({detail[:160]})" if detail else "")
+                if e.code == 400 and self._adapt(body, detail):
+                    continue                        # retry at once without the refused setting
                 if e.code not in (408, 409, 429) and e.code < 500:
                     break
             except (ValueError, KeyError, TypeError) as e:
@@ -139,6 +157,23 @@ class ModelClient:
                 last_error = str(e)
             time.sleep(0.5 * (attempt + 1) ** 2)
         raise ModelUnavailable(last_error or "model failed")
+
+    def _adapt(self, body, detail):
+        """Drop a request setting the model refuses (named in OpenAI's 400 message). True if something changed."""
+        d = detail.lower()
+        if "temperature" in d and "temperature" in body:
+            body.pop("temperature")
+            self.refused.add("temperature")
+            return True
+        if "max_completion_tokens" in d and "max_completion_tokens" in body:
+            body["max_tokens"] = body.pop("max_completion_tokens")
+            self.refused.add("max_completion_tokens")
+            return True
+        if "response_format" in d and "response_format" in body:
+            body.pop("response_format")
+            self.refused.add("response_format")
+            return True
+        return False
 
 
 # ------------------------------------------------------------------------------------------ offline stand-in
