@@ -167,7 +167,10 @@ class SupportAgent:
         case.turn += 1
         case.sim_time = body.get("sim_time") or case.sim_time
         text = body.get("text") or ""
-        gt = GuardedTools(Tools(case.token), self.tool_logger(case), case.txns)
+        # every turn must be answered inside the simulator's 60-second limit; past the budget the agent stops
+        # waiting for the model or the tools and hands over safely (NFR-01, NFR-02)
+        case.deadline = time.time() + float(setting("TURN_BUDGET_SECONDS", "40"))
+        gt = GuardedTools(Tools(case.token, deadline=case.deadline), self.tool_logger(case), case.txns)
         masked = self._mask(case, text)
         case.masked_history.append(masked)
         self.log(case, "customer", "message_received", "received", "FR-20",
@@ -194,7 +197,8 @@ class SupportAgent:
         if body.get("model_available") is False:
             return self._fail_reply(case, "model unavailable (drill)", funds=self._funds_at_risk_hint(case, sig))
         try:
-            analysis, usage, mversion = self.model.analyse(redact(stripped) or "(verification details only)", self._model_context(case))
+            analysis, usage, mversion = self.model.analyse(redact(stripped) or "(verification details only)", self._model_context(case),
+                                                         deadline=case.deadline - 12)
         except ModelUnavailable as e:
             return self._fail_reply(case, f"model unavailable: {e}", funds=self._funds_at_risk_hint(case, sig))
         case.model_version = mversion

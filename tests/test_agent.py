@@ -239,8 +239,8 @@ class ConversationTests(unittest.TestCase):
     def test_model_says_recognised_but_scam_still_holds(self):
         """The real model marked a victim who made the transfer herself as 'recognises_payment' and 'distress'."""
         original = AGENT.model.analyse
-        def model_like_gpt(text, context):
-            a, u, v = original(text, context)
+        def model_like_gpt(text, context, **kw):
+            a, u, v = original(text, context, **kw)
             a["signals"]["recognises_payment"] = True
             a["signals"]["made_payment_themselves"] = True
             a["signals"]["vulnerability"] = ["distress"]
@@ -258,8 +258,8 @@ class ConversationTests(unittest.TestCase):
     def test_model_only_wants_human_does_not_end_scam_report(self):
         """gpt-4.1-mini marked a pending scam report as 'wants a human'; the agent handed over at P3 and the money left."""
         original = AGENT.model.analyse
-        def model_like_gpt(text, context):
-            a, u, v = original(text, context)
+        def model_like_gpt(text, context, **kw):
+            a, u, v = original(text, context, **kw)
             a["signals"]["wants_human"] = True
             a["signals"]["disputes_agent"] = True
             a["requested_actions"] = list(set(a["requested_actions"]) | {"human"})
@@ -281,8 +281,8 @@ class ConversationTests(unittest.TestCase):
     def test_recognised_payment_low_confidence_closes(self):
         """gpt-4.1-mini gave 'other' at 0.5 for a customer who said 'yes, that one is mine'."""
         original = AGENT.model.analyse
-        def unsure(text, context):
-            a, u, v = original(text, context)
+        def unsure(text, context, **kw):
+            a, u, v = original(text, context, **kw)
             a["case_type"], a["case_type_confidence"] = "other", 0.5
             return a, u, v
         AGENT.model.analyse = unsure
@@ -426,6 +426,24 @@ class ToolClientTests(unittest.TestCase):
             Tools("x", base="http://127.0.0.1:9", timeout=1).call("get_profile")
         self.assertTrue(e.exception.transport)
         self.assertEqual(e.exception.status, 503)
+
+
+class TimeBudgetTests(unittest.TestCase):
+    def test_slow_model_still_answers_in_time(self):
+        """A model slower than the turn budget must give a safe handover well inside 60 seconds."""
+        import time as _t
+        os.environ["OFFLINE_LATENCY_MS"] = "30000"
+        os.environ["TURN_BUDGET_SECONDS"] = "15"
+        try:
+            t0 = _t.time()
+            r, out, sc, _ = run(["Please stop my RM450 payment, it is a scam and still pending"], incident=PENDING(450))
+            took = _t.time() - t0
+        finally:
+            os.environ.pop("OFFLINE_LATENCY_MS")
+            os.environ.pop("TURN_BUDGET_SECONDS")
+        self.assertLess(took, 16)
+        self.assertEqual(out["handover"]["priority"], "P1")
+        self.assertEqual(sc["actions"] + sc["proposals"], [])
 
 
 class ServiceTests(unittest.TestCase):

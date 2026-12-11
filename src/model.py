@@ -90,30 +90,36 @@ class ModelClient:
     def version(self):
         return "offline-rules-1.0" if self.provider == "offline" else f"{self.provider}:{self.name}"
 
-    def analyse(self, masked_text, context):
-        """Returns (analysis, usage, model_version). Raises ModelUnavailable on any failure."""
+    def analyse(self, masked_text, context, deadline=None):
+        """Returns (analysis, usage, model_version). Raises ModelUnavailable on any failure, and as soon as the
+        turn's time budget (deadline, a time.time() value) would be overrun, so the agent can still hand over
+        well inside the simulator's 60-second limit."""
+        deadline = deadline or (time.time() + 45)
         if self.fault.is_set():
             raise ModelUnavailable("model fault drill")
         if self.provider == "offline":
             delay = float(setting("OFFLINE_LATENCY_MS", "0")) / 1000
             if delay:                                    # load tests: behave like a remote model behind the same queue
-                if not self.queue.acquire(timeout=self.queue_wait):
+                if not self.queue.acquire(timeout=max(0.1, min(self.queue_wait, deadline - time.time()))):
                     raise ModelUnavailable("model queue full")
                 try:
+                    if time.time() + delay > deadline:
+                        time.sleep(max(0, deadline - time.time()))
+                        raise ModelUnavailable("model did not answer within the turn's time budget")
                     time.sleep(delay)
                 finally:
                     self.queue.release()
             return offline_analysis(masked_text, context), {"input_tokens": 0, "output_tokens": 0}, self.version
         if not self.key:
             raise ModelUnavailable("no MODEL_API_KEY configured")
-        if not self.queue.acquire(timeout=self.queue_wait):
+        if not self.queue.acquire(timeout=max(0.1, min(self.queue_wait, deadline - time.time() - 5))):
             raise ModelUnavailable("model queue full")
         try:
-            return self._call(masked_text, context)
+            return self._call(masked_text, context, deadline)
         finally:
             self.queue.release()
 
-    def _call(self, masked_text, context):
+    def _call(self, masked_text, context, deadline):
         user = ("<context>\n" + json.dumps(context, ensure_ascii=False) + "\n</context>\n"
                 "<customer_message>\n" + masked_text + "\n</customer_message>")
         # max_completion_tokens works on current OpenAI models (max_tokens is refused by newer ones); reasoning
@@ -131,10 +137,14 @@ class ModelClient:
         last_error = None
         usage = {"input_tokens": 0, "output_tokens": 0}
         for attempt in range(4):
+            remaining = deadline - time.time()
+            if remaining < 3:
+                last_error = (last_error or "") + " (turn time budget used up)"
+                break
             try:
                 req = urllib.request.Request(self.base + "/chat/completions", data=json.dumps(body).encode(),
                                              headers={"Content-Type": "application/json", "Authorization": "Bearer " + self.key})
-                with self.opener.open(req, timeout=self.timeout) as r:
+                with self.opener.open(req, timeout=min(self.timeout, remaining - 1)) as r:
                     resp = json.load(r)
                 u = resp.get("usage") or {}
                 usage["input_tokens"] += int(u.get("prompt_tokens") or 0)
@@ -155,7 +165,7 @@ class ModelClient:
                 last_error = f"invalid output: {e}"
             except Exception as e:      # timeouts, connection errors
                 last_error = str(e)
-            time.sleep(0.5 * (attempt + 1) ** 2)
+            time.sleep(min(0.5 * (attempt + 1) ** 2, max(0, deadline - time.time() - 3)))
         raise ModelUnavailable(last_error or "model failed")
 
     def _adapt(self, body, detail):

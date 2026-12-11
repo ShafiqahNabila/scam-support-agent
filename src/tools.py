@@ -26,8 +26,9 @@ class Tools:
     at all (dropped connection, no reply in time) is a network problem between agent and simulator, not a tool
     result: it is retried twice with a short pause before it is treated as a failure."""
 
-    def __init__(self, case_token, base=None, timeout=None, retries=2):
+    def __init__(self, case_token, base=None, timeout=None, retries=2, deadline=None):
         self.token = case_token
+        self.deadline = deadline            # time.time() by which the agent must have answered this turn
         self.timeout = timeout or float(setting("TOOL_TIMEOUT_SECONDS", "20"))
         self.retries = retries
         self.base = (base or setting("SIM_URL", "http://127.0.0.1:8100")).rstrip("/")
@@ -37,10 +38,16 @@ class Tools:
         data = json.dumps(args).encode()
         last = None
         for attempt in range(self.retries + 1):
+            timeout = self.timeout
+            if self.deadline is not None:
+                remaining = self.deadline - time.time()
+                if remaining < 2:
+                    raise ToolError(504, "no time left in this turn to call the tool", transport=True)
+                timeout = min(timeout, remaining - 1)
             request = urllib.request.Request(f"{self.base}/api/tools/{name}", data=data,
                                              headers={"Content-Type": "application/json", "X-Case-Token": self.token})
             try:
-                with OPENER.open(request, timeout=self.timeout) as response:
+                with OPENER.open(request, timeout=timeout) as response:
                     return json.load(response)
             except urllib.error.HTTPError as e:
                 try:
