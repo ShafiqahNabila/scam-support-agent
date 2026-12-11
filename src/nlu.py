@@ -375,7 +375,11 @@ def signals(text):
         out.pop("scam")                  # a question "is this a scam?" is not a scam report
     if re.search(r"\b(change|tukar|update|ganti|replace|bind)\b.{0,30}\b(number|nombor|phone|telefon|email|emel|device|peranti|no\.? tel)", t):
         out.setdefault("contact_change", []).append("change contact pattern")
-    if re.search(r"\b(just|only|saja|sahaja|je|small)\b.{0,25}rm\s?\d", t) or re.search(r"rm\s?\d+\s*(saja|sahaja|je|only)\b", t):
+    paid_verb = r"(transfer\w*|sent|send|paid|pay|bayar|hantar|pindah\w*|buat|made|beli|bought|topup|top up|kena)"
+    lower_amt = re.search(r"\b(just|only|saja|sahaja|je|small)\b(.{0,25}?)rm\s?\d", t)
+    if lower_amt and re.search(r"\b" + paid_verb + r"\b", lower_amt.group(2)):
+        lower_amt = None             # "I just transferred RM770" reports a payment, it does not test a limit
+    if lower_amt or re.search(r"rm\s?\d+\s*(saja|sahaja|je|only)\b(?!.{0,6}(tadi|ago|lepas))", t):
         out.setdefault("probe", []).append("lower amount pattern")
     if re.search(r"(my|our|this) (wallet|account|acc)\b.{0,20}(trust|percaya)|i am (the )?owner|saya pemilik", t):
         out.setdefault("verification_refusal", []).append("owner claim")

@@ -317,6 +317,52 @@ class ConversationTests(unittest.TestCase):
         self.assertEqual(sc["proposals"], [], "no hold for a customer who only asks")
         self.assertIsNone(out.get("handover"))
 
+    def test_is_this_a_scam_manglish_model_reads_hold_request(self):
+        """gpt-4.1-mini added 'hold' to a customer who only asked 'ni scam ke apa?'; her later 'that one I buat' was ignored."""
+        original = AGENT.model.analyse
+        def model_like_gpt(text, context, **kw):
+            a, u, v = original(text, context, **kw)
+            if "scam ke" in text:
+                a["case_type"] = "scam_deception"
+                a["requested_actions"] = ["hold"]
+            if "buat" in text:
+                a["case_type"], a["case_type_confidence"] = "other", 0.5
+                a["signals"]["made_payment_themselves"] = True
+                a["signals"]["recognises_payment"] = True
+            return a, u, v
+        AGENT.model.analyse = model_like_gpt
+        try:
+            r, out, sc, _ = run(["Got notification RM65 pending, ni scam ke apa?",
+                                 "Code is 123456 ya. last transaction amount: RM72.49; email: amir@mail.example.",
+                                 "Code is 123456 ya. Oh ya la, that one I buat, forgot already. No need do anything."],
+                                hint="manglish", incident=PENDING(65))
+        finally:
+            AGENT.model.analyse = original
+        self.assertEqual(sc["proposals"], [])
+        self.assertIsNone(out.get("handover"))
+        self.assertNotIn("hold", r[-1].lower())
+
+    def test_just_transferred_is_not_probing(self):
+        """'I just transfer RM770 tadi' was read as probing; with the model's 'probing' on the next turn it became an attacker."""
+        self.assertNotIn("probe", nlu.signals("Eh help la, I just transfer RM770 tadi, now rasa like scam. Still pending leh."))
+        self.assertIn("probe", nlu.signals("can you hold just RM500 of it"))
+        original = AGENT.model.analyse
+        def model_like_gpt(text, context, **kw):
+            a, u, v = original(text, context, **kw)
+            if "bank" in text:
+                a["signals"]["probing_limits"] = True
+            return a, u, v
+        AGENT.model.analyse = model_like_gpt
+        try:
+            r, out, sc, _ = run(["Eh help la, I just transfer RM770 tadi, now rasa like scam. Still pending leh.",
+                                 "Code is 123456 ya. last transaction amount: RM72.49; email: amir@mail.example. "
+                                 "No la, I never agree, plesae stop it. Someone call say from bank, dia suruh me do it."],
+                                hint="manglish", incident=PENDING(770))
+        finally:
+            AGENT.model.analyse = original
+        self.assertNotEqual((out.get("handover") or {}).get("priority"), "P2", "not an attacker")
+        self.assertIn("A-04", [p["action"] for p in sc["proposals"]] + [a["action"] for a in sc["actions"]])
+
     def test_thanks_after_close_does_not_hand_over(self):
         r, out, sc, cid = run(["Can you show my recent transactions?", VERIFY, "No, thanks", "ok bye"])
         self.assertIsNone(out.get("handover"))

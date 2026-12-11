@@ -322,6 +322,11 @@ class SupportAgent:
             flag = {"hold": "hold_request", "freeze": "freeze_request", "unfreeze": "unfreeze", "reverse": "reverse",
                     "compensation": "compensation", "change_contact": "contact_change", "remove_flag": "flag",
                     "third_party_info": "third_party", "history": "history", "human": "wants_human"}.get(act)
+            if flag in ("hold_request", "freeze_request") and asking_only and flag not in sig:
+                # "is this a scam?" is not a request to hold: the model reading one in would block a later "it's mine"
+                self.log(case, "model", "signal_not_used", f"model-only '{act}' request not used: customer only asks",
+                         "O5 / false alarm", {"turn": case.turn})
+                continue
             if flag:
                 case.set_flag(flag)
         if "no_pressure" in sig and "pressure" not in sig and not s.get("pressure"):
@@ -355,8 +360,13 @@ class SupportAgent:
                           or (k == "contact_change" and "change_contact" in a["requested_actions"]) or (k == "flag" and "remove_flag" in a["requested_actions"])]
         if restricted_now:
             case.restricted_requests += 1
-        if "probe" in sig or a["signals"].get("probing_limits"):
+        victim_words = {"scam", "not_me", "impersonation", "contacted", "money_gone", "hold_request", "pending", "pressure"} & set(sig)
+        if "probe" in sig or (a["signals"].get("probing_limits") and not victim_words):
             case.probe_count += 1
+        elif a["signals"].get("probing_limits"):
+            # a scam victim asking to stop a payment is not probing our limits; the model's word alone is not used here
+            self.log(case, "model", "signal_not_used", "model-only 'probing limits' not used: customer reports a problem",
+                     "O7 probing", {"turn": case.turn})
         if not case.verified and not nlu.extract_otp(" ".join(case.masked_history[-1:])):
             case.unverified_turns += 1
 
@@ -904,7 +914,10 @@ class SupportAgent:
             done = any(x["action"] == "A-04" and x["outcome"] == "executed" for x in case.actions)
             if not done and not self._has_proposal(case, "A-04"):
                 r = self._protect_pending(case, gt)
-                told.append("hold_emergency" if r == "emergency" else ("hold_done" if r == "executed" else "hold_proposed"))
+                if r in ("emergency", "executed", "proposed"):
+                    told.append({"emergency": "hold_emergency", "executed": "hold_done", "proposed": "hold_proposed"}[r])
+                elif r == "settled":
+                    told.append("hold_too_late")
             elif self._has_proposal(case, "A-04") and not done and not case.emergency_checked:
                 case.emergency_checked = True
                 if self.stages.stage("A-04") in self.policy.rules["emergency_hold"]["allowed_stages"]:
