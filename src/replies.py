@@ -219,6 +219,11 @@ T = {
         "ms": "Ada apa-apa lagi yang boleh saya bantu? Jaga diri.",
         "manglish": "Anything else I can help with? Take care ya.",
     },
+    "goodbye": {
+        "en": "You're welcome. Take care.",
+        "ms": "Sama-sama. Jaga diri.",
+        "manglish": "Welcome ya. Take care.",
+    },
     "still_with_you": {
         "en": "I'm still here with you while our team looks at it.",
         "ms": "Saya masih bersama anda sementara pasukan kami menyemaknya.",

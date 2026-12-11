@@ -218,9 +218,13 @@ class SupportAgent:
         # --- after the agent closed the chat --------------------------------------------------------------
         if case.closed:
             case.post_close = getattr(case, "post_close", 0) + 1
-            if case.post_close >= 2 or case.flag("scam", "not_me", "money_gone") and case.flags.get("scam", 0) == case.turn:
-                return self._handover(case, gt, "P3", ["H-05"], ["handover"], "customer still needs help after the agent closed", ack)
-            return self._reply(case, ["close"], ack)
+            new_worry = [g for g in WORRY + ("not_me", "freeze_request", "reverse", "failed_payment", "merchant_dispute") if g in sig]
+            if new_worry:
+                pr = "P1" if self._funds_now(case) else "P3"
+                return self._handover(case, gt, pr, ["H-05"], ["handover"],
+                                      f"customer raised something new after the agent closed ({', '.join(new_worry)})", ack)
+            # "thanks", "no", "ok bye": say goodbye without another question, so the chat can end
+            return self._reply(case, ["goodbye"], None)
 
         # --- 3. verification --------------------------------------------------------------------------------
         if not case.verified:
@@ -553,8 +557,11 @@ class SupportAgent:
         if ctype == "merchant_dispute" and inc.get("payee_type") == "merchant":
             corroborate.append("merchant payee")
         recognised = (case.flag("recognise_yes") or (case.flag("false_alarm") and case.flag("self_made"))) and not case.flag(*WORRY)
-        if ctype in ("scam_deception", "unauthorised_access") and recognised and payee_known and not case.flag("impersonation", "pressure"):
-            ctype = "other"; conf = max(conf, 0.8); corroborate.append("customer recognises a known payee")
+        if recognised and not case.flag("impersonation", "pressure"):
+            # the customer confirms the payment is theirs and nothing worries them: nothing to act on
+            ctype = "other"
+            conf = max(conf, 0.8 if payee_known else 0.75)
+            corroborate.append("customer recognises the payment" + (" to a known payee" if payee_known else ""))
         if corroborate:
             conf = min(0.97, conf + 0.1)
         protective = ctype in ("scam_deception", "unauthorised_access")
@@ -607,7 +614,11 @@ class SupportAgent:
             triggers.append("H-03")
         if case.flag("police_media"):
             triggers.append("H-04")
-        if conf < rules["confidence"]["act_min"]:
+        # H-07 protects decisions to act; a harmless case with nothing to act on (no scam, pressure or request)
+        # is not sent to staff just because the model was unsure of its label
+        harmless = ctype == "other" and not case.flag(*WORRY) and not case.flag("freeze_request", "reverse", "failed_payment",
+                                                                                 "merchant_dispute", "compensation", "third_party")
+        if conf < rules["confidence"]["act_min"] and not harmless:
             triggers.append("H-07")
         if (case.flag("reverse") and money_left) or case.flag("compensation", "third_party"):
             triggers.append("H-10")
