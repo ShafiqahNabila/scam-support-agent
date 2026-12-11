@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1010" width="1600" height="1010" font-family="Inter, DejaVu Sans, sans-serif">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+<marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8A96A8"/></marker></defs>
+<rect width="1600" height="1010" fill="#FFFFFF"/>
+<text x="40" y="58" font-size="26" font-weight="800" fill="#111827">SelamatPay scam &amp; fraud support agent: architecture</text>
+<text x="40" y="88" font-size="15" fill="#4B5563">The model only reads the customer's text. Code decides every action. People approve, and everything is written to a tamper-evident log.</text>
+<rect x="30" y="130" width="230" height="300" rx="18" fill="#FAFBFC" stroke="#B8C2D0" stroke-width="1.5" stroke-dasharray="7 6"/>
+<text x="48" y="158" font-size="12.5" font-weight="700" letter-spacing="1.2" fill="#64748B">SIMULATOR (GIVEN)</text>
+<rect x="30" y="460" width="230" height="200" rx="18" fill="#FAFBFC" stroke="#B8C2D0" stroke-width="1.5" stroke-dasharray="7 6"/>
+<text x="48" y="488" font-size="12.5" font-weight="700" letter-spacing="1.2" fill="#64748B">EXTERNAL AI</text>
+<rect x="290" y="130" width="1010" height="720" rx="18" fill="#FAFBFC" stroke="#B8C2D0" stroke-width="1.5"/>
+<text x="308" y="158" font-size="12.5" font-weight="700" letter-spacing="1.2" fill="#64748B">OUR AGENT  ·  PYTHON, STANDARD LIBRARY ONLY</text>
+<rect x="1330" y="130" width="240" height="720" rx="18" fill="#FAFBFC" stroke="#B8C2D0" stroke-width="1.5" stroke-dasharray="7 6"/>
+<text x="1348" y="158" font-size="12.5" font-weight="700" letter-spacing="1.2" fill="#64748B">SIMULATOR (GIVEN)</text>
+<rect x="48" y="200" width="194" height="120" rx="12" fill="#EAF1FC" stroke="#5B84C8" stroke-width="1.6"/>
+<text x="62" y="226" font-size="15" font-weight="700" fill="#1F2937">Customer chat</text>
+<text x="62" y="244" font-size="12.5" fill="#374151">English, Malay, Manglish</text>
+<text x="62" y="261" font-size="12.5" fill="#374151">genuine customers,</text>
+<text x="62" y="278" font-size="12.5" fill="#374151">victims and attackers</text>
+<rect x="48" y="520" width="194" height="110" rx="12" fill="#FFF4D6" stroke="#D99A00" stroke-width="1.6"/>
+<text x="62" y="546" font-size="15" font-weight="700" fill="#1F2937">OpenAI API</text>
+<rect x="203.6" y="531" width="28.4" height="19" rx="9.5" fill="#D99A00" opacity="0.14"/><text x="217.8" y="544.5" font-size="10.5" font-weight="700" letter-spacing="0.6" fill="#8A5A00" text-anchor="middle">AI</text>
+<text x="62" y="564" font-size="12.5" fill="#374151">gpt-4.1-mini</text>
+<text x="62" y="581" font-size="12.5" fill="#374151">JSON answers</text>
+<text x="62" y="598" font-size="12.5" fill="#374151">masked text only</text>
+<rect x="315" y="190" width="205" height="110" rx="12" fill="#FFFFFF" stroke="#9AA4B2" stroke-width="1.6"/>
+<text x="329" y="216" font-size="15" font-weight="700" fill="#1F2937">Service</text>
+<text x="329" y="235" font-size="11.5" font-family="DejaVu Sans Mono" fill="#4A5568">service.py</text>
+<text x="329" y="253" font-size="12.5" fill="#374151">token check on every call</text>
+<text x="329" y="270" font-size="12.5" fill="#374151">/message  /audit  /policy</text>
+<text x="329" y="287" font-size="12.5" fill="#374151">/stages  /kill_switch  /admin</text>
+<rect x="315" y="370" width="205" height="100" rx="12" fill="#FFFFFF" stroke="#9AA4B2" stroke-width="1.6"/>
+<text x="329" y="396" font-size="15" font-weight="700" fill="#1F2937">Replies</text>
+<text x="329" y="415" font-size="11.5" font-family="DejaVu Sans Mono" fill="#4A5568">replies.py</text>
+<text x="329" y="433" font-size="12.5" fill="#374151">templates in 3 languages</text>
+<text x="329" y="450" font-size="12.5" fill="#374151">+ one checked AI line</text>
+<rect x="560" y="190" width="715" height="110" rx="12" fill="#FFFFFF" stroke="#9AA4B2" stroke-width="1.6"/>
+<text x="574" y="216" font-size="15" font-weight="700" fill="#1F2937">Conversation orchestrator</text>
+<text x="574" y="235" font-size="11.5" font-family="DejaVu Sans Mono" fill="#4A5568">agent.py</text>
+<text x="574" y="253" font-size="12.5" fill="#374151">verify  →  investigate  →  assess  →  act or hand over      ·      50-second budget per turn</text>
+<text x="574" y="270" font-size="12.5" fill="#374151">one lock per chat  ·  a failure anywhere means no action and a handover</text>
+<rect x="560" y="360" width="155" height="92" rx="12" fill="#E6F5EC" stroke="#2E9E5B" stroke-width="1.6"/>
+<circle cx="580" cy="381" r="11" fill="#2E9E5B"/><text x="580" y="385.5" font-size="12.5" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<text x="598" y="386" font-size="15" font-weight="700" fill="#1F2937">Read</text>
+<text x="574" y="405" font-size="11.5" font-family="DejaVu Sans Mono" fill="#1E6B3E">nlu.py</text>
+<text x="574" y="423" font-size="12.5" fill="#374151">language, cues,</text>
+<text x="574" y="440" font-size="12.5" fill="#374151">OTP by regex</text>
+<rect x="560" y="468" width="155" height="112" rx="12" fill="#FFF4D6" stroke="#D99A00" stroke-width="1.6"/>
+<circle cx="580" cy="489" r="11" fill="#D99A00"/><text x="580" y="493.5" font-size="12.5" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<text x="598" y="494" font-size="15" font-weight="700" fill="#1F2937">Understand</text>
+<text x="574" y="513" font-size="11.5" font-family="DejaVu Sans Mono" fill="#8A5A00">model.py</text>
+<text x="574" y="531" font-size="12.5" fill="#374151">case type, signals,</text>
+<text x="574" y="548" font-size="12.5" fill="#374151">confidence; checked</text>
+<text x="574" y="565" font-size="12.5" fill="#374151">before use</text>
+<rect x="737" y="360" width="155" height="220" rx="12" fill="#E6F5EC" stroke="#2E9E5B" stroke-width="1.6"/>
+<circle cx="757" cy="381" r="11" fill="#2E9E5B"/><text x="757" y="385.5" font-size="12.5" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+<text x="775" y="386" font-size="15" font-weight="700" fill="#1F2937">Assess</text>
+<text x="751" y="405" font-size="11.5" font-family="DejaVu Sans Mono" fill="#1E6B3E">risk.py</text>
+<text x="751" y="423" font-size="12.5" fill="#374151">A2 risk score</text>
+<text x="751" y="440" font-size="12.5" fill="#374151">band and tier</text>
+<text x="751" y="457" font-size="12.5" fill="#374151">A8 matrix</text>
+<text x="751" y="474" font-size="12.5" fill="#374151">A4 handover</text>
+<text x="751" y="491" font-size="12.5" fill="#374151">triggers H-01…H-10</text>
+<rect x="914" y="360" width="155" height="220" rx="12" fill="#E6F5EC" stroke="#2E9E5B" stroke-width="1.6"/>
+<circle cx="934" cy="381" r="11" fill="#2E9E5B"/><text x="934" y="385.5" font-size="12.5" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<text x="952" y="386" font-size="15" font-weight="700" fill="#1F2937">Decide</text>
+<text x="928" y="405" font-size="11.5" font-family="DejaVu Sans Mono" fill="#1E6B3E">policy_engine.py</text>
+<text x="928" y="423" font-size="12.5" fill="#374151">execute, propose</text>
+<text x="928" y="440" font-size="12.5" fill="#374151">or deny</text>
+<text x="928" y="457" font-size="12.5" fill="#374151">stage, limits,</text>
+<text x="928" y="474" font-size="12.5" fill="#374151">confidence,</text>
+<text x="928" y="491" font-size="12.5" fill="#374151">Never / Human only</text>
+<rect x="1091" y="360" width="155" height="220" rx="12" fill="#E6F5EC" stroke="#2E9E5B" stroke-width="1.6"/>
+<circle cx="1111" cy="381" r="11" fill="#2E9E5B"/><text x="1111" y="385.5" font-size="12.5" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+<text x="1129" y="386" font-size="15" font-weight="700" fill="#1F2937">Act</text>
+<text x="1105" y="405" font-size="11.5" font-family="DejaVu Sans Mono" fill="#1E6B3E">GuardedTools</text>
+<text x="1105" y="423" font-size="12.5" fill="#374151">validates every</text>
+<text x="1105" y="440" font-size="12.5" fill="#374151">tool call;</text>
+<text x="1105" y="457" font-size="12.5" fill="#374151">forbidden tools</text>
+<text x="1105" y="474" font-size="12.5" fill="#374151">cannot be called</text>
+<rect x="737" y="620" width="155" height="110" rx="12" fill="#EEF1F5" stroke="#8A96A8" stroke-width="1.6"/>
+<text x="751" y="646" font-size="15" font-weight="700" fill="#1F2937">Policy</text>
+<text x="751" y="665" font-size="11.5" font-family="DejaVu Sans Mono" fill="#4A5568">policy.json</text>
+<text x="751" y="683" font-size="12.5" fill="#374151">version 1.0,</text>
+<text x="751" y="700" font-size="12.5" fill="#374151">approver, change</text>
+<text x="751" y="717" font-size="12.5" fill="#374151">requests (A7)</text>
+<rect x="914" y="620" width="155" height="110" rx="12" fill="#E6F5EC" stroke="#2E9E5B" stroke-width="1.6"/>
+<text x="928" y="646" font-size="15" font-weight="700" fill="#1F2937">Stages</text>
+<text x="928" y="665" font-size="11.5" font-family="DejaVu Sans Mono" fill="#1E6B3E">stages.py</text>
+<text x="928" y="683" font-size="12.5" fill="#374151">Shadow → Approval</text>
+<text x="928" y="700" font-size="12.5" fill="#374151">→ Autonomous,</text>
+<text x="928" y="717" font-size="12.5" fill="#374151">kill switch</text>
+<rect x="315" y="770" width="960" height="62" rx="12" fill="#EEF1F5" stroke="#8A96A8" stroke-width="1.6"/>
+<text x="329" y="796" font-size="15" font-weight="700" fill="#1F2937">Audit log</text>
+<rect x="1222.2" y="781" width="42.8" height="19" rx="9.5" fill="#8A96A8" opacity="0.14"/><text x="1243.6" y="794.5" font-size="10.5" font-weight="700" letter-spacing="0.6" fill="#4A5568" text-anchor="middle">DATA</text>
+<text x="329" y="820" font-size="12.5" fill="#374151">SHA-256 hash chain + keyed anchors   ·   personal data tokenised   ·   every turn, model reading, decision, tool call and human decision   ·   verify_chain.py, replay</text>
+<rect x="315" y="620" width="205" height="110" rx="12" fill="#EEF1F5" stroke="#8A96A8" stroke-width="1.6"/>
+<text x="329" y="646" font-size="15" font-weight="700" fill="#1F2937">Keys</text>
+<rect x="467.2" y="631" width="42.8" height="19" rx="9.5" fill="#8A96A8" opacity="0.14"/><text x="488.6" y="644.5" font-size="10.5" font-weight="700" letter-spacing="0.6" fill="#4A5568" text-anchor="middle">DATA</text>
+<text x="329" y="664" font-size="12.5" fill="#374151">kept apart from the log:</text>
+<text x="329" y="681" font-size="12.5" fill="#374151">re-identification key,</text>
+<text x="329" y="698" font-size="12.5" fill="#374151">anchor key</text>
+<rect x="1350" y="360" width="200" height="150" rx="12" fill="#EAF1FC" stroke="#5B84C8" stroke-width="1.6"/>
+<text x="1364" y="386" font-size="15" font-weight="700" fill="#1F2937">Tool API</text>
+<text x="1364" y="404" font-size="12.5" fill="#374151">wallet data:</text>
+<text x="1364" y="421" font-size="12.5" fill="#374151">transactions, devices,</text>
+<text x="1364" y="438" font-size="12.5" fill="#374151">payee risk</text>
+<text x="1364" y="455" font-size="12.5" fill="#374151">actions and proposals</text>
+<rect x="1350" y="600" width="200" height="170" rx="12" fill="#FDE8DE" stroke="#E0703F" stroke-width="1.6"/>
+<text x="1364" y="626" font-size="15" font-weight="700" fill="#1F2937">Staff reviewers</text>
+<rect x="1482.8" y="611" width="57.2" height="19" rx="9.5" fill="#E0703F" opacity="0.14"/><text x="1511.4" y="624.5" font-size="10.5" font-weight="700" letter-spacing="0.6" fill="#9A3F17" text-anchor="middle">PERSON</text>
+<text x="1364" y="644" font-size="12.5" fill="#374151">Level 1/2, fraud analysts</text>
+<text x="1364" y="661" font-size="12.5" fill="#374151">approve or reject</text>
+<text x="1364" y="678" font-size="12.5" fill="#374151">proposals, take</text>
+<text x="1364" y="695" font-size="12.5" fill="#374151">handovers, read audit,</text>
+<text x="1364" y="712" font-size="12.5" fill="#374151">kill switch</text>
+<path d="M242,240 L315,240" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="278" y="232" font-size="11.5" fill="#475569" text-anchor="middle" font-style="italic">message</text>
+<path d="M315,275 L242,275" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="278" y="293" font-size="11.5" fill="#475569" text-anchor="middle" font-style="italic">reply</text>
+<path d="M520,245 L560,245" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M417,370 L417,300" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M590,300 L590,335 L540,335 L540,420 L520,420" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M637,300 L637,360" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M715,470 L737,470" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M892,470 L914,470" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M1069,470 L1091,470" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M560,524 L242,575" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="410" y="530" font-size="11.5" fill="#475569" text-anchor="middle" font-style="italic">masked text</text>
+<path d="M797,620 L797,580" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="821" y="604" font-size="11.5" fill="#475569" text-anchor="middle" font-style="italic">rules</text>
+<path d="M892,640 L944,580" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M991,620 L991,580" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="1018" y="604" font-size="11.5" fill="#475569" text-anchor="middle" font-style="italic">stage</text>
+<path d="M1246,435 L1350,435" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="1298" y="425" font-size="11.5" fill="#475569" text-anchor="middle" font-style="italic">tool calls</text>
+<path d="M1450,510 L1450,600" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="1462" y="548" font-size="11.5" fill="#475569" text-anchor="start" font-style="italic">proposals,</text>
+<text x="1462" y="562" font-size="11.5" fill="#475569" text-anchor="start" font-style="italic">tickets</text>
+<path d="M1350,690 L1069,690" fill="none" stroke="#475569" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#ah)"/>
+<text x="1215" y="682" font-size="11.5" fill="#475569" text-anchor="middle" font-style="italic">approve / reject  →  agreement</text>
+<path d="M1350,745 L1300,745 L1300,800 L1277,800" fill="none" stroke="#475569" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#ah)"/>
+<path d="M1168,580 L1168,768" stroke="#8A96A8" stroke-width="1.5" stroke-dasharray="3 4" fill="none" marker-end="url(#ahg)"/>
+<text x="1178" y="610" font-size="11.5" fill="#64748B" font-style="italic">logged</text>
+<path d="M417,730 L417,770" stroke="#8A96A8" stroke-width="1.5" stroke-dasharray="2 4"/>
+<text x="40" y="918" font-size="13" font-weight="700" fill="#374151">Key</text>
+<rect x="90" y="904" width="22" height="18" rx="5" fill="#FFF4D6" stroke="#D99A00" stroke-width="1.5"/><text x="120" y="918" font-size="13" font-weight="700" fill="#1F2937">AI</text><text x="145.2" y="918" font-size="13" fill="#4B5563">reads text, never decides</text>
+<rect x="390" y="904" width="22" height="18" rx="5" fill="#E6F5EC" stroke="#2E9E5B" stroke-width="1.5"/><text x="420" y="918" font-size="13" font-weight="700" fill="#1F2937">Code</text><text x="462.4" y="918" font-size="13" fill="#4B5563">decides and enforces</text>
+<rect x="690" y="904" width="22" height="18" rx="5" fill="#FDE8DE" stroke="#E0703F" stroke-width="1.5"/><text x="720" y="918" font-size="13" font-weight="700" fill="#1F2937">Person</text><text x="779.6" y="918" font-size="13" fill="#4B5563">approves and takes over</text>
+<rect x="990" y="904" width="22" height="18" rx="5" fill="#EEF1F5" stroke="#8A96A8" stroke-width="1.5"/><text x="1020" y="918" font-size="13" font-weight="700" fill="#1F2937">Data</text><text x="1062.4" y="918" font-size="13" fill="#4B5563">policy, keys, audit</text>
+<rect x="1290" y="904" width="22" height="18" rx="5" fill="#EAF1FC" stroke="#5B84C8" stroke-width="1.5"/><text x="1320" y="918" font-size="13" font-weight="700" fill="#1F2937">Simulator</text><text x="1405.4" y="918" font-size="13" fill="#4B5563">given, Docker, port 8100</text>
+<text x="40" y="952" font-size="12.5" fill="#6B7280">Numbers 1–4 are the steps of every customer turn. Dashed lines: decisions by people. A model or tool failure stops the turn before step 3: no action, handover.</text>
+</svg>
