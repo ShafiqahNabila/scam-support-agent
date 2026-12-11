@@ -53,8 +53,16 @@ def trig(body):
         if "case_id" in r:
             return r
         if "run_id" in r:                       # some tactics start several linked cases (repeat contact)
-            time.sleep(1)
-            ids = call(f"/api/runs/{r['run_id']}").get("case_ids", [])
+            ids = []
+            for _ in range(60):                 # the simulator creates them a moment later: wait up to 60 s
+                time.sleep(1)
+                ids = call(f"/api/runs/{r['run_id']}").get("case_ids", [])
+                if ids:
+                    break
+            if not ids:
+                raise RuntimeError(f"run {r['run_id']} created no cases")
+            time.sleep(2)                       # let the linked cases appear too
+            ids = call(f"/api/runs/{r['run_id']}").get("case_ids", ids)
             return {"case_id": ids[0], "more": ids[1:]}
         time.sleep(2)          # the simulator limits how many practice cases run at once
     raise RuntimeError(f"trigger refused: {r}")
