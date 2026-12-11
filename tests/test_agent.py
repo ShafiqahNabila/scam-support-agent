@@ -410,6 +410,24 @@ class ConversationTests(unittest.TestCase):
         self.assertNotIn("C09999", text)
 
 
+class ToolClientTests(unittest.TestCase):
+    def test_tool_failure_is_not_retried(self):
+        from tools import ToolError, Tools
+        fake_sim.STATE.add("tokfail", fake_sim.scenario(fail={"start_verification"}))
+        with self.assertRaises(ToolError) as e:
+            Tools("tokfail").call("start_verification")
+        self.assertEqual(e.exception.status, 503)
+        self.assertFalse(e.exception.transport)
+        self.assertEqual(len(fake_sim.STATE.calls["tokfail"]), 1)       # the simulator said 503: one call only
+
+    def test_no_answer_is_retried_then_reported(self):
+        from tools import ToolError, Tools
+        with self.assertRaises(ToolError) as e:
+            Tools("x", base="http://127.0.0.1:9", timeout=1).call("get_profile")
+        self.assertTrue(e.exception.transport)
+        self.assertEqual(e.exception.status, 503)
+
+
 class ServiceTests(unittest.TestCase):
     def test_token_required(self):
         import threading

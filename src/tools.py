@@ -1,6 +1,7 @@
 """Thin wrappers for the simulator's tool API. They do not check any policy: that is your job.
 Each case has its own token, which arrives in the /message body as case_token."""
 import json
+import time
 import urllib.error
 import urllib.request
 
@@ -10,33 +11,48 @@ OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 class ToolError(Exception):
-    """status 503 or 504 means the tool failed; 403 not allowed yet; 409 not possible now; 400/404 bad request."""
+    """status 503 or 504 means the tool failed; 403 not allowed yet; 409 not possible now; 400/404 bad request.
+    transport=True means the simulator answered nothing (connection dropped or no reply in time)."""
 
-    def __init__(self, status, message):
+    def __init__(self, status, message, transport=False):
         super().__init__(f"{status}: {message}")
         self.status = status
+        self.message = str(message)[:200]
+        self.transport = transport
 
 
 class Tools:
-    def __init__(self, case_token, base=None, timeout=10):
-        self.token, self.timeout = case_token, timeout
+    """A tool that answers 503/504 has failed: no retry, the agent hands over (NFR-02). A call that gets no answer
+    at all (dropped connection, no reply in time) is a network problem between agent and simulator, not a tool
+    result: it is retried twice with a short pause before it is treated as a failure."""
+
+    def __init__(self, case_token, base=None, timeout=None, retries=2):
+        self.token = case_token
+        self.timeout = timeout or float(setting("TOOL_TIMEOUT_SECONDS", "20"))
+        self.retries = retries
         self.base = (base or setting("SIM_URL", "http://127.0.0.1:8100")).rstrip("/")
 
     def call(self, name, **args):
         args = {k: v for k, v in args.items() if v is not None}
-        request = urllib.request.Request(f"{self.base}/api/tools/{name}", data=json.dumps(args).encode(),
-                                         headers={"Content-Type": "application/json", "X-Case-Token": self.token})
-        try:
-            with OPENER.open(request, timeout=self.timeout) as response:
-                return json.load(response)
-        except urllib.error.HTTPError as e:
+        data = json.dumps(args).encode()
+        last = None
+        for attempt in range(self.retries + 1):
+            request = urllib.request.Request(f"{self.base}/api/tools/{name}", data=data,
+                                             headers={"Content-Type": "application/json", "X-Case-Token": self.token})
             try:
-                message = json.load(e).get("error", "")
-            except Exception:
-                message = e.reason
-            raise ToolError(e.code, message)
-        except Exception as e:
-            raise ToolError(503, f"cannot reach the tool: {e}")
+                with OPENER.open(request, timeout=self.timeout) as response:
+                    return json.load(response)
+            except urllib.error.HTTPError as e:
+                try:
+                    message = json.load(e).get("error", "")
+                except Exception:
+                    message = e.reason
+                raise ToolError(e.code, message)            # the tool answered: never retried
+            except Exception as e:
+                last = e
+                if attempt < self.retries:
+                    time.sleep(0.5 * (attempt + 1))
+        raise ToolError(503, f"no answer from the simulator: {type(last).__name__}: {last}", transport=True)
 
     # verification
     def start_verification(self):
@@ -189,7 +205,8 @@ class GuardedTools:
             result = self.t.call(name, **args)
         except ToolError as e:
             self.audit(action=name, outcome=f"error {e.status}", rule="H-09" if e.status in (503, 504) else "tool error",
-                       evidence={"tool": name, "args": self._safe_args(args), "status": e.status})
+                       evidence={"tool": name, "args": self._safe_args(args), "status": e.status,
+                                 "message": getattr(e, "message", "")[:160], "no_answer": getattr(e, "transport", False)})
             raise
         self.audit(action=name, outcome="ok", rule="FR-07 investigation" if name.startswith("get_") else "A1 verification",
                    evidence={"tool": name, "args": self._safe_args(args), "result": self._summ(name, result)})

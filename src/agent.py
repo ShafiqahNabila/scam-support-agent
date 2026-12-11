@@ -1218,7 +1218,7 @@ class SupportAgent:
                 by_case.setdefault((p["case_id"], p["token"]), []).append((pid, p))
             for (case_id, token), plist in by_case.items():
                 try:
-                    t = Tools(token, timeout=5).call("get_ticket")
+                    t = Tools(token, timeout=10, retries=0).call("get_ticket")
                 except Exception:
                     continue
                 status = {p.get("proposal_id"): p for p in t.get("proposals", [])}
