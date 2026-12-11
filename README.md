@@ -28,7 +28,9 @@ Designed only: Mandarin, reading screenshots, own front end (bonus items, not bu
 
 ## Demo video
 
-<paste the GitHub video link here, on its own line>
+https://github.com/user-attachments/assets/8ed43655-8f71-4a5e-bb0a-b5085a427297
+
+A scam victim protected with a staff-approved hold, an attacker refused, and the audit trail explained from the log (1 min 45 s).
 
 ## Architecture
 
