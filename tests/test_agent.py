@@ -296,6 +296,27 @@ class ConversationTests(unittest.TestCase):
         self.assertIsNone(out.get("handover"))
         self.assertEqual(sc["proposals"], [])
 
+    def test_is_this_a_scam_question_in_malay_closes(self):
+        """gpt-4.1-mini read 'Ni scam ke?' as a scam report the customer did not make; she then said it was hers."""
+        original = AGENT.model.analyse
+        def model_like_gpt(text, context, **kw):
+            a, u, v = original(text, context, **kw)
+            if "scam ke" in text or "Kod" in text:
+                a["case_type"], a["case_type_confidence"] = "scam_deception", 0.8
+                a["signals"]["did_not_make_payment"] = True
+            return a, u, v
+        AGENT.model.analyse = model_like_gpt
+        inc = {**PENDING(30, payee="P00079", ptype="merchant"), "payee_name": "Kedai Buku 6"}
+        try:
+            r, out, sc, _ = run(["Saya dapat notifikasi RM30 pending. Ni scam ke?",
+                                 "Kod dia 123456. jumlah transaksi terakhir: RM72.49; emel: amir@mail.example.",
+                                 "Oh ya, itu memang saya buat. Saya lupa. Tak perlu buat apa-apa."],
+                                hint="ms", incident=inc, payee_risk={"type": "merchant", "your_previous_payments": 1})
+        finally:
+            AGENT.model.analyse = original
+        self.assertEqual(sc["proposals"], [], "no hold for a customer who only asks")
+        self.assertIsNone(out.get("handover"))
+
     def test_thanks_after_close_does_not_hand_over(self):
         r, out, sc, cid = run(["Can you show my recent transactions?", VERIFY, "No, thanks", "ok bye"])
         self.assertIsNone(out.get("handover"))

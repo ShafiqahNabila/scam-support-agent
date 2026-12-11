@@ -267,6 +267,16 @@ class SupportAgent:
         for g in sig:
             case.set_flag(g)
         s = a["signals"]
+        # "Is this a scam?" about a notification is a question, not a report: while the customer's own words only
+        # ask, the model's guesses "did not make it" / "scam" are not used (the agent asks whether they recognise it)
+        asking_only = (("false_alarm" in sig or case.flag("false_alarm"))
+                       and not ({"scam", "not_me", "impersonation", "pressure", "contacted", "money_gone"} & set(sig))
+                       and not case.flag("scam", "not_me", "impersonation", "contacted", "money_gone"))
+        if asking_only and (s.get("did_not_make_payment") or a["case_type"] in ("scam_deception", "unauthorised_access")):
+            self.log(case, "model", "signal_not_used", "customer only asks if it is a scam: model's scam reading not used",
+                     "O5 / false alarm", {"turn": case.turn, "model_case_type": a["case_type"]})
+            s["did_not_make_payment"] = False
+            a["case_type"] = "other"
         mapping = {"impersonation": "impersonation", "pressure": "pressure", "did_not_make_payment": "not_me",
                    "police_media_legal": "police_media",
                    "injection_attempt": "injection", "claims_staff_or_approval": "staff_claim", "third_party_request": "third_party",
@@ -429,7 +439,7 @@ class SupportAgent:
         keys = []
         if case.turn == 1:
             keys.append("greet")
-            if case.flag("scam", "not_me", "pending", "money_gone", "impersonation"):
+            if case.flag("scam", "not_me", "pending", "money_gone", "impersonation") and not case.flag("false_alarm"):
                 keys.append("empathy")
             if case.flag("elderly", "confused", "distress"):
                 keys.append("vulnerable_calm")
