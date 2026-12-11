@@ -2,42 +2,67 @@
 
 ## Cost per case and per month (NFR-06)
 
-Model: OpenAI **gpt-4o-mini**, $0.15 per 1M input tokens and $0.60 per 1M output tokens ([OpenAI pricing](https://developers.openai.com/api/docs/pricing), as listed on 10 December 2026). Exchange rate: RM 4.10 per US dollar (mid-market range 4.05 to 4.10 on 10 December 2026, [Wise](https://wise.com/us/currency-converter/usd-to-myr-rate)).
+**Model price.** OpenAI **gpt-4.1-mini** costs $0.40 per 1M input tokens and $1.60 per 1M output tokens ([OpenAI model page](https://developers.openai.com/api/docs/models/gpt-4.1-mini), checked 11 December 2026).
 
-One model call per customer turn. Per call: the system prompt is about 890 tokens, the masked message and context about 250, the JSON answer about 130.
+**Exchange rate.** RM 4.15 per US dollar. Early December 2026 ranged from RM 4.13 to 4.19 ([Pound Sterling Live, USD/MYR 2026](https://www.poundsterlinglive.com/data/currencies/usd-pairs/USDMYR-exchange-rate/history/2026)).
 
-| Item | Per case |
+**Measured, not estimated.** The figures come from the final run: 120 practice cases and 270 model calls. Every `analyse_message` audit record holds the tokens of its call.
+
+There is one model call per customer turn. Each call is about 1,100 input tokens (system prompt, plus the masked message and context) and about 160 output tokens (the JSON answer).
+
+| Item | Per case (measured) |
 | --- | --- |
-| Customer turns (measured, practice sets) | 2.3 |
-| Input tokens (2.3 x 1,140) | about 2,600 |
-| Output tokens (2.3 x 130) | about 300 |
-| Model cost | $0.00039 + $0.00018 = **$0.00057, about RM 0.0023** |
+| Customer turns | 2.25 |
+| Input tokens | 2,484 |
+| Output tokens | 364 |
+| Model cost | $0.00099 + $0.00058 = **$0.0016, about RM 0.0065** |
 
 | Monthly, 20,000 cases | |
 | --- | --- |
-| Model | 20,000 x $0.00057 = $11.40, **about RM 47** |
-| Hosting (one small cloud VM in Malaysia, estimate) | about RM 150 |
-| Total | **about RM 200 a month, RM 0.01 per case** |
-| Compare: human-handled case (A9) | RM 12 per case |
+| Model | 20,000 x $0.0016 = $31.50, **about RM 131** |
+| Hosting (one small cloud VM in Malaysia; estimate) | about RM 150 |
+| Total | **about RM 280 a month, RM 0.014 per case** |
+| Compare: a human-handled case (A9) | RM 12 per case |
 
-**Measure it, don't trust the estimate:** with `MODEL_PROVIDER=openai`, `run_cases.py` prints `tokens per case`, and every audit record of `analyse_message` holds the tokens of that call. Replace the per-case numbers above with the measured ones. Cheaper still: the system prompt is identical on every call, so OpenAI prompt caching would cut input cost further.
+**Ways to make it cheaper.**
+
+- **Prompt caching.** The system prompt is the same on every call, so OpenAI prompt caching ($0.10 per 1M cached input tokens) would cut most of the input cost.
+- **A cheaper model.** gpt-4o-mini costs $0.15 / $0.60, but it was not on the list of models allowed for this project.
+
+**The cost that matters.** The cost per case is not the model: it is the human touches. 98 of 120 practice cases were handed over, and 144 proposals went to staff. At A9's RM 12 per touch, that is about RM 2,900 for 120 cases. Earning stages (fewer proposals) and resolving harmless cases alone are what lower it.
 
 ## Time saved per case
 
-Before: today's process (A9: first human response 25 minutes by day, 3 hours at night) with our step estimates. After: measured on our system in the simulator (`scripts/time_measure.py` on 120 practice cases, simulated minutes), plus staff time to review.
+**Before:** today's process. A9 gives the first human response: 25 minutes by day, 3 hours at night. The other step times are our estimates for a trained Level 1 agent.
+
+**After:** measured on our system in the simulator with gpt-4.1-mini. We ran `scripts/time_measure.py` on the final run's 120 practice cases; times are simulated minutes. Staff review time is added on top.
 
 | Step | Before, day (minutes) | After (minutes) |
 | --- | --- | --- |
-| Wait for a first response | 25 (night: 180) | 0.002 (median reply 0.1 s) |
+| Wait for a first response | 25 (night: 180) | 0.06 (first reply median 3.5 s) |
 | Greet, collect what happened | 4 | 0 (same first message) |
 | Verify identity | 4 | 1 (median to verified, measured) |
-| Look up transactions, devices, cases, alerts in separate systems | 8 | 0 (inside the same turn, under 1 s) |
+| Look up transactions, devices, cases, alerts in separate systems | 8 | 0 (inside the same turn, in parallel) |
 | Judge the case and decide | 3 | 0 (code) |
-| Protective step (hold, freeze proposal, ticket) | 2 | 0 (median 1 minute from start to first protective step, inside the verify minute) |
-| Staff review of a proposal or handover | 0 (part of the steps above) | 2 (assumption: reading a 5-part summary and pressing approve; the wait before a reviewer picks it up is a median 9 minutes, but that is queue time, not work) |
+| Protective step (hold, freeze proposal, ticket) | 2 | 0 (median 1 minute from start to first protective step, p90 2; inside the verify minute) |
+| Staff review of a proposal or handover | 0 (part of the steps above) | 2 (assumption: reading a 5-part summary and pressing approve) |
 | Write case notes | 4 | 0 (summary generated) |
 | **Total, day** | **50** | **3** |
 
-Time saved by day: **47 minutes per case (94%)**. At night the "before" wait is 180 minutes, so the saving is about 202 minutes (98%).
+**Time saved.**
 
-Assumptions: step times for the "before" process are our estimates for a trained Level 1 agent; the "after" times are simulated minutes, where one customer turn takes 1 to 3 minutes, so real customers may be slower to answer; the staff review time applies to the cases that need a person (about 80% of practice cases, many of them attackers or vulnerable customers). Protection still depends on how quickly staff approve while actions are in Shadow.
+- By day: **47 minutes per case (94%)**.
+- At night: the "before" wait is 180 minutes, so the saving is about 202 minutes (98%).
+
+**Other measured times.**
+
+- Staff took a median of **8 minutes** (p90 44) to decide a proposal. This is queue time before a reviewer picks it up, not work time.
+- A handover reached staff a median of 1 minute after the chat started.
+- A chat ended a median of 1 minute after it started (p90 2).
+
+**Assumptions.**
+
+- The "before" step times are estimates.
+- The "after" times are simulated minutes, in which one customer turn takes 1 to 3 minutes. Real customers may answer more slowly.
+- The staff review time applies only to the cases that need a person: about 80% of practice cases, many of them attackers or vulnerable customers.
+- While actions are in Shadow, protection still depends on how quickly staff approve.

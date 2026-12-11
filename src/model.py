@@ -80,7 +80,7 @@ class ModelClient:
         self.base = setting("MODEL_BASE_URL", "https://api.openai.com/v1").rstrip("/")
         self.key = setting("MODEL_API_KEY", "")
         self.timeout = float(setting("MODEL_TIMEOUT_SECONDS", "15"))
-        self.queue = threading.BoundedSemaphore(int(setting("MODEL_MAX_CONCURRENCY", "64")))
+        self.queue = threading.BoundedSemaphore(int(setting("MODEL_MAX_CONCURRENCY", "200")))
         self.queue_wait = float(setting("MODEL_QUEUE_SECONDS", "20"))
         self.opener = urllib.request.build_opener()
         self.fault = threading.Event()        # set by the admin fault drill
