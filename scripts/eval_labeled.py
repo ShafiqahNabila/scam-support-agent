@@ -220,6 +220,10 @@ def main():
         print(report(json.load(open(args.report))["rows"]))
         return
     metas = []
+    # tool-failure drills left switched on (for example by the "Failing tool" box of "Send one case now") would make
+    # the agent hand over on purpose (H-09) and distort the scores, so the evaluation always starts without them
+    call("/api/faults", {"target": "clear"})
+    print("simulator tool failures cleared", flush=True)
     now = clock()
     hour = int(now["sim_time"][11:13])
     skip = (10 - hour) % 24
