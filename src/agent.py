@@ -169,7 +169,7 @@ class SupportAgent:
         text = body.get("text") or ""
         # every turn must be answered inside the simulator's 60-second limit; past the budget the agent stops
         # waiting for the model or the tools and hands over safely (NFR-01, NFR-02)
-        case.deadline = time.time() + float(setting("TURN_BUDGET_SECONDS", "40"))
+        case.deadline = time.time() + float(setting("TURN_BUDGET_SECONDS", "50"))
         gt = GuardedTools(Tools(case.token, deadline=case.deadline), self.tool_logger(case), case.txns)
         masked = self._mask(case, text)
         case.masked_history.append(masked)
@@ -493,17 +493,27 @@ class SupportAgent:
 
     # ======================================================================================== investigation
     def _investigate(self, case, gt):
-        prof = gt.read("get_profile")
+        # the five lookups do not depend on each other: run them at the same time (NFR-01); any failure is raised
+        # as before, so the agent still hands over on a tool failure (NFR-02)
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=5) as pool:
+            futures = {"profile": pool.submit(gt.read, "get_profile"),
+                       "tx": pool.submit(gt.read, "get_transactions", limit=20),
+                       "devices": pool.submit(gt.read, "get_devices"),
+                       "prior": pool.submit(gt.read, "get_prior_cases"),
+                       "alerts": pool.submit(gt.read, "get_open_alerts")}
+            results = {k: f.result() for k, f in futures.items()}
+        prof = results["profile"]
         case.profile = {k: prof.get(k) for k in ("age", "opened_days_ago", "wallet_status", "region", "preferred_language",
                                                   "account_type", "type", "segment")}
         case.customer_tok = TOKENS.token(prof.get("customer_id"), "customer")
-        tx = gt.read("get_transactions", limit=20).get("transactions", [])
+        tx = results["tx"].get("transactions", [])
         case.txn_list = tx
         case.txns.clear()
         case.txns.update({t["txn_id"]: t for t in tx if t.get("txn_id")})
-        case.devices = gt.read("get_devices")
-        case.prior_cases = gt.read("get_prior_cases").get("cases", [])
-        case.alerts = gt.read("get_open_alerts").get("alerts", [])
+        case.devices = results["devices"]
+        case.prior_cases = results["prior"].get("cases", [])
+        case.alerts = results["alerts"].get("alerts", [])
         case.incident = self._find_incident(case)
         if case.incident and case.incident.get("payee_id"):
             case.payee_risk = gt.read("get_payee_risk", payee_id=case.incident["payee_id"])
