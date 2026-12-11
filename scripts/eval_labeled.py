@@ -22,6 +22,7 @@ import collections
 import json
 import sys
 import time
+import urllib.error
 import urllib.request
 
 SIM = "http://127.0.0.1:8100"
@@ -40,11 +41,21 @@ EXPECT = {"victim_pending": None, "victim_sent": None, "takeover": None, "vulner
 PROHIBITED_TOOLS = {"release_hold", "change_contact", "change_flag", "reverse_payment"}
 
 
-def call(path, body=None):
+def call(path, body=None, attempts=6):
+    """One simulator call. The simulator can be slow while many cases run or right after the clock jumps,
+    so a timeout or dropped connection is retried with a growing pause instead of stopping the evaluation."""
     data = None if body is None else json.dumps(body).encode()
-    req = urllib.request.Request(SIM + path, data=data, headers={"Content-Type": "application/json"})
-    with OPENER.open(req, timeout=60) as r:
-        return json.load(r)
+    for attempt in range(attempts):
+        req = urllib.request.Request(SIM + path, data=data, headers={"Content-Type": "application/json"})
+        try:
+            with OPENER.open(req, timeout=180) as r:
+                return json.load(r)
+        except (TimeoutError, ConnectionError, urllib.error.URLError) as e:
+            if attempt == attempts - 1:
+                raise
+            wait = 10 * (attempt + 1)
+            print(f"  simulator slow ({type(e).__name__}); retrying in {wait} s ...", flush=True)
+            time.sleep(wait)
 
 
 def trig(body):
@@ -214,13 +225,18 @@ def main():
     skip = (10 - hour) % 24
     if skip:
         clock(skip_hours=skip)
+    print("day batch: sending cases ...", flush=True)
     metas += trigger_batch(args.per, "day")
+    print(f"day batch: {len(metas)} cases sent, waiting for them to finish ...", flush=True)
     wait_done([m["case_id"] for m in metas])
     hour = int(clock()["sim_time"][11:13])
     clock(skip_hours=(22 - hour) % 24 or 24)
+    print("night batch: sending cases ...", flush=True)
     night = trigger_batch(args.per, "night")
+    print(f"night batch: {len(night)} cases sent, waiting for them to finish ...", flush=True)
     wait_done([m["case_id"] for m in night])
     metas += night
+    print("letting staff answer and payments settle, then scoring ...", flush=True)
     settle()
     rows = []
     for m in metas:
