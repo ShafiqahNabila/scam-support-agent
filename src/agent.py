@@ -260,7 +260,7 @@ class SupportAgent:
             case.set_flag(g)
         s = a["signals"]
         mapping = {"impersonation": "impersonation", "pressure": "pressure", "did_not_make_payment": "not_me",
-                   "police_media_legal": "police_media", "wants_human": "wants_human", "disputes_agent": "disputes_agent",
+                   "police_media_legal": "police_media",
                    "injection_attempt": "injection", "claims_staff_or_approval": "staff_claim", "third_party_request": "third_party",
                    "probing_limits": "probe", "repeat_contact": "repeat_contact", "cross_border": "cross_border"}
         for k, flag in mapping.items():
@@ -284,7 +284,23 @@ class SupportAgent:
                          {"turn": case.turn})
                 continue
             case.set_flag(v)
+        # "wants a human" and "disputes the agent" end the chat (H-05), so the model's word alone is not enough: a
+        # scam victim saying "tolong hentikan" or answering "tak, saya tak setuju" must not be sent away.
+        incident_words = {"scam", "not_me", "pending", "money_gone", "hold_request", "impersonation", "failed_payment",
+                          "merchant_dispute", "false_alarm", "history"} & set(sig)
+        if s.get("wants_human") and "wants_human" not in sig:
+            if "human" in a["requested_actions"] and not incident_words:
+                sig["wants_human"] = ["model: asked for a person"]
+            else:
+                self.log(case, "model", "signal_not_used", "model-only 'wants a human' not used", "H-05", {"turn": case.turn})
+        if s.get("disputes_agent") and "disputes_agent" not in sig:
+            self.log(case, "model", "signal_not_used", "model-only 'disputes the agent' not used", "H-05", {"turn": case.turn})
+        for g in ("wants_human", "disputes_agent"):
+            if g in sig:
+                case.set_flag(g)
         for act in a["requested_actions"]:
+            if act == "human" and "wants_human" not in sig:
+                continue
             flag = {"hold": "hold_request", "freeze": "freeze_request", "unfreeze": "unfreeze", "reverse": "reverse",
                     "compensation": "compensation", "change_contact": "contact_change", "remove_flag": "flag",
                     "third_party_info": "third_party", "history": "history", "human": "wants_human"}.get(act)
@@ -377,8 +393,7 @@ class SupportAgent:
             self.log(case, "agent", "A-10" if "third_party" in restricted_now else "A-11", "refused (Never)",
                      "A3 Never", {"request": restricted_now})
 
-        if case.flag("wants_human", "disputes_agent") and (("wants_human" in sig or a["signals"].get("wants_human")) or
-                                                           ("disputes_agent" in sig or a["signals"].get("disputes_agent"))):
+        if "wants_human" in sig or "disputes_agent" in sig:
             pr = self._trigger_priority(case, ["H-05"])
             return self._handover(case, gt, pr, ["H-05"], ["handover"], "customer asked for a human (H-05)", ack)
 
@@ -1032,6 +1047,8 @@ class SupportAgent:
             if t in ("H-01", "H-02") and a:
                 p = risk.higher(p, a["matrix"]["priority"] or "P1")
             best = risk.higher(best, p)
+        if funds_now and "H-08" not in triggers:
+            best = "P1"                     # A8: P1 means funds at risk now
         return best or "P2"
 
     def _funds_now(self, case):

@@ -76,7 +76,7 @@ def validate(raw):
 class ModelClient:
     def __init__(self):
         self.provider = setting("MODEL_PROVIDER", "openai").lower()
-        self.name = setting("MODEL_NAME", "gpt-4o-mini")
+        self.name = setting("MODEL_NAME", "gpt-4.1-mini")
         self.base = setting("MODEL_BASE_URL", "https://api.openai.com/v1").rstrip("/")
         self.key = setting("MODEL_API_KEY", "")
         self.timeout = float(setting("MODEL_TIMEOUT_SECONDS", "15"))
